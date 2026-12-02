@@ -1,1 +1,1 @@
-# Dani-Academy
+# Dan-Academy
