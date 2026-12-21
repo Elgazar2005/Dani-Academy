@@ -72,3 +72,32 @@ export function ProgressBar({ value, label }) {
     </div>
   );
 }
+
+export function PageHeader({ title, subtitle, children }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-3xl font-extrabold text-light-text dark:text-dark-text">{title}</h1>
+        {subtitle && <p className="mt-1 text-light-muted dark:text-dark-muted">{subtitle}</p>}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+// Placeholder shaped like a card while data loads.
+export function SkeletonCards({ count = 3 }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="h-40 animate-pulse rounded-2xl bg-light-hover dark:bg-dark-hover" />
+      ))}
+    </div>
+  );
+}
+
+export const pageClass = "mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6";
+export const buttonClass =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-violet-600 px-5 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+export const ghostButtonClass =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-light-border bg-light-card px-5 py-3 text-base font-bold text-light-text transition hover:border-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-dark-border dark:bg-dark-card dark:text-dark-text dark:hover:border-brand-dark";
