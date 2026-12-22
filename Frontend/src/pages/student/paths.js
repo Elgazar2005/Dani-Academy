@@ -7,6 +7,7 @@ export const studentPath = {
   lesson: (id) => `${BASE}/lessons/${id}`,
   daily: `${BASE}/daily`,
   exams: `${BASE}/exams`,
+  exam: (id) => `${BASE}/exams/${id}`,
   grades: `${BASE}/grades`,
   mistakes: `${BASE}/mistakes`,
   attendance: `${BASE}/attendance`,
