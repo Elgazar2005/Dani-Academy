@@ -1,9 +1,17 @@
-import React from 'react'
+import { Outlet } from "react-router-dom";
+import { Header } from "../components/layout/Header";
+import Sidebar from "../components/layout/Sidebar";
 
 const AdminLayout = () => {
   return (
-    <div>AdminLayout</div>
-  )
-}
+    <div className="min-h-screen bg-light-background text-light-text dark:bg-dark-background dark:text-dark-text">
+      <Header />
+      <Sidebar />
+      <main>
+        <Outlet />
+      </main>
+    </div>
+  );
+};
 
-export default AdminLayout
+export default AdminLayout;
