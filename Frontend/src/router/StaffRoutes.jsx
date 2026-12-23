@@ -7,7 +7,7 @@ import Centers from "../pages/staff/Centers";
 import Sessions from "../pages/staff/Sessions";
 import Content from "../pages/staff/Content";
 import Questions from "../pages/staff/Questions";
-import Exams from "../pages/student/Exams";
+import Exams from "../pages/staff/Exams";
 import Codes from "../pages/staff/Codes";
 import Verify from "../pages/staff/Verify";
 import Announcements from "../pages/staff/Announcements";
@@ -18,13 +18,10 @@ export const staffRoutes = [
     path: "/staff",
     element: <StaffLayout />,
     children: [
-      {
-        index: true,
-        element: <Dashboard />,
-      },
+      { index: true, element: <Dashboard /> },
       { path: "scan", element: <Scan /> },
       { path: "students", element: <Students /> },
-      { path: "students/:studentid", element: <StudentDetail /> },
+      { path: "students/:studentId", element: <StudentDetail /> },
       { path: "centers", element: <Centers /> },
       { path: "sessions", element: <Sessions /> },
       { path: "content", element: <Content /> },
