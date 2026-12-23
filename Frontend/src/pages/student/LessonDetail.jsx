@@ -13,7 +13,8 @@ import { Card, Chip, buttonClass, ghostButtonClass, pageClass } from "./parts";
 import { studentPath } from "./paths";
 
 export default function LessonDetail() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params.lessonId ?? params.id;
   const { t } = useTranslation();
   const { data, isLoading } = useLesson(id);
   // Sample unlock: spends from the sample wallet in this tab only. Real unlocks go through the backend.

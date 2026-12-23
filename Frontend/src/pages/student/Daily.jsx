@@ -128,3 +128,6 @@ export default function Daily() {
     </div>
   );
 }
+
+// The router imports { Daily }; keep both import styles working.
+export { Daily };
