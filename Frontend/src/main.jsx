@@ -6,13 +6,16 @@ import "./index.css";
 import App from "./App.jsx";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
+import { AuthProvider } from "./contexts/AuthContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <MaterialThemeProvider>
       <ThemeProvider>
         <LanguageProvider>
-          <App />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
         </LanguageProvider>
       </ThemeProvider>
     </MaterialThemeProvider>

@@ -10,11 +10,11 @@ export const publicRoutes = [
   {
     element: <PublicLayout />,
     children: [
-      { path: "/", element: <Landing /> },
-      { path: "/login", element: <Login /> },
-      { path: "/signup", element: <Signup /> },
-      { path: "/forgot-password", element: <ForgotPassword/> },
-      { path: "/pending", element: <Pending /> },
+      { index: true, element: <Landing /> },
+      { path: "login", element: <Login /> },
+      { path: "signup", element: <Signup /> },
+      { path: "forgot-password", element: <ForgotPassword /> },
+      { path: "pending", element: <Pending /> },
       { path: "*", element: <NotFound /> },
     ],
   },
