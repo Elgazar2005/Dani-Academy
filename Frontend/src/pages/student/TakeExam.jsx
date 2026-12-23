@@ -12,7 +12,8 @@ import { Card, IconTile, buttonClass, ghostButtonClass, pageClass } from "./part
 import { studentPath } from "./paths";
 
 export default function TakeExam() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params.examId ?? params.id;
   const { t } = useTranslation();
   const { data: exam, isLoading } = useExam(id);
 
@@ -234,3 +235,6 @@ export default function TakeExam() {
     </div>
   );
 }
+
+// The router imports { TakeExam }; keep both import styles working.
+export { TakeExam };
