@@ -66,7 +66,7 @@ export function ProgressBar({ value, label }) {
       className="h-2 w-full overflow-hidden rounded-full bg-light-hover dark:bg-dark-hover"
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-brand to-violet-500"
+        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-brand to-[#8b5cf6]"
         style={{ width: `${value}%` }}
       />
     </div>
@@ -98,6 +98,6 @@ export function SkeletonCards({ count = 3 }) {
 
 export const pageClass = "mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6";
 export const buttonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-violet-600 px-5 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-5 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 export const ghostButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-light-border bg-light-card px-5 py-3 text-base font-bold text-light-text transition hover:border-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-dark-border dark:bg-dark-card dark:text-dark-text dark:hover:border-brand-dark";

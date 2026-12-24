@@ -62,7 +62,7 @@ export default function QuizResult({ score, total, coins, streakCount, week, mis
         )}
         <Link
           to={studentPath.home}
-          className="flex-1 rounded-xl bg-gradient-to-r from-brand to-violet-600 px-4 py-3 text-center font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="flex-1 rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-3 text-center font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {t("student.daily.result.home")}
         </Link>

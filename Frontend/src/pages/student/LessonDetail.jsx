@@ -85,7 +85,7 @@ export default function LessonDetail() {
               </Link>
             </div>
             {!canAfford && (
-              <p className="max-w-md text-sm text-slate-300">
+              <p className="max-w-md text-sm text-[#cbd5e1]">
                 {t("student.lesson.notEnough", { balance })}
               </p>
             )}

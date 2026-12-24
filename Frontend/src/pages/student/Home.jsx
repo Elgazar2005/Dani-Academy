@@ -81,9 +81,9 @@ export default function Home() {
           </Chip>
           <div>
             <h2 className="text-3xl font-extrabold sm:text-4xl">{newLesson.title}</h2>
-            <p className="text-xl font-bold text-slate-200">{newLesson.subtitle}</p>
+            <p className="text-xl font-bold text-[#e2e8f0]">{newLesson.subtitle}</p>
           </div>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-300">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#cbd5e1]">
             <li>
               {t("student.home.newLesson.meta", {
                 chapter: newLesson.chapter,
@@ -103,7 +103,7 @@ export default function Home() {
               <p className="font-mono text-3xl font-bold">
                 {t("student.home.newLesson.price", { amount: newLesson.priceEgp })}
               </p>
-              <p className="text-sm text-slate-300">{t("student.home.newLesson.freeNote")}</p>
+              <p className="text-sm text-[#cbd5e1]">{t("student.home.newLesson.freeNote")}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link
@@ -114,7 +114,7 @@ export default function Home() {
               </Link>
               <Link
                 to={studentPath.lesson(newLesson.id)}
-                className="rounded-xl bg-gradient-to-r from-brand to-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {t("student.home.newLesson.unlock")}
               </Link>
@@ -202,7 +202,7 @@ export default function Home() {
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to={studentPath.lesson(continueWatching.id)}
-                className="rounded-xl bg-gradient-to-r from-brand to-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 {t("student.home.continue.resume")}
               </Link>
