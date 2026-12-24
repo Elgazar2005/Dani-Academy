@@ -4,7 +4,7 @@ import { Lock, Video } from "lucide-react";
 import { IconTile } from "../../pages/student/parts";
 
 const frame =
-  "flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl bg-hero p-6 text-center text-slate-100";
+  "flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl bg-hero p-6 text-center text-[#f1f5f9]";
 
 // Three cases: locked panel, "coming soon" panel while videoId is null, or the real YouTube player.
 export default function LessonVideo({ lesson, children }) {
@@ -15,7 +15,7 @@ export default function LessonVideo({ lesson, children }) {
       <div className={frame}>
         <IconTile icon={Lock} tone="violet" size="lg" />
         <h2 className="text-2xl font-extrabold">{t("student.lesson.lockedTitle")}</h2>
-        <p className="max-w-md text-sm text-slate-300">{t("student.lesson.lockedHint")}</p>
+        <p className="max-w-md text-sm text-[#cbd5e1]">{t("student.lesson.lockedHint")}</p>
         {children}
       </div>
     );
@@ -26,7 +26,7 @@ export default function LessonVideo({ lesson, children }) {
       <div className={frame}>
         <IconTile icon={Video} tone="brand" size="lg" />
         <h2 className="text-2xl font-extrabold">{t("student.lesson.videoSoonTitle")}</h2>
-        <p className="max-w-md text-sm text-slate-300">{t("student.lesson.videoSoonHint")}</p>
+        <p className="max-w-md text-sm text-[#cbd5e1]">{t("student.lesson.videoSoonHint")}</p>
       </div>
     );
   }

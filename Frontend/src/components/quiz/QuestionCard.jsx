@@ -34,7 +34,7 @@ export default function QuestionCard({ question, selected, checked, onSelect, he
         {question.code && (
           <pre
             dir="ltr"
-            className="overflow-x-auto rounded-xl bg-hero p-4 font-mono text-sm text-slate-100"
+            className="overflow-x-auto rounded-xl bg-hero p-4 font-mono text-sm text-[#f1f5f9]"
           >
             <code>{question.code}</code>
           </pre>

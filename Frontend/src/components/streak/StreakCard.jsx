@@ -46,7 +46,7 @@ export default function StreakCard({ streak, week }) {
 
       <Link
         to={studentPath.daily}
-        className="mt-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-violet-600 px-4 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="mt-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {t("student.home.streak.start")}
       </Link>
