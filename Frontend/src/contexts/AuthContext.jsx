@@ -9,7 +9,7 @@ export function AuthProvider({ children }) {
   const [storedUser, setUser] = useLocalStorage("dan-academy-user", null);
 
   const user =
-    storedUser && Roles.includes(storedUser.Role) ? storedUser : null;
+    storedUser && Roles.includes(storedUser.role) ? storedUser : null;
   // tempory data
   const login = async ({ role = "student" } = {}) => {
     const mockUser = { id: 1, name: `Test ${role}`, role };
