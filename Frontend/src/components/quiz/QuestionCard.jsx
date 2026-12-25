@@ -1,88 +1,56 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { Card, Chip } from "../../pages/student/parts";
+import { Ph } from "../../pages/student/parts";
 import AnswerOption from "./AnswerOption";
 
-const LETTERS = ["A", "B", "C", "D", "E", "F"];
+// Text between backticks is shown as inline code.
+export const promptParts = (text) =>
+  text.split("`").map((part, i) =>
+    i % 2 ? (
+      <code key={i} dir="ltr">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
 
-// question: { chapter, prompt, code?, options[], answer, explanation }
-// selected: index or null. checked: true after "Check answer".
-export default function QuestionCard({ question, selected, checked, onSelect, headingRef }) {
+// question: { chapter, prompt, code?, options[], answer, explanation }. selected: index or null.
+// checked: true after "Check answer". coins: shown in the feedback when the answer is right (daily questions).
+export default function QuestionCard({ question, selected, checked, onSelect, headingRef, coins, mistakeNote }) {
   const { t } = useTranslation();
-  const isCorrect = checked && selected === question.answer;
-
+  const ok = checked && selected === question.answer;
   const stateOf = (i) => {
     if (!checked) return i === selected ? "selected" : "idle";
     if (i === question.answer) return "correct";
     if (i === selected) return "wrong";
     return "dim";
   };
-
   return (
-    <Card className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <Chip tone="violet" className="self-start">
-          {question.chapter}
-        </Chip>
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-2xl font-extrabold text-light-text outline-none dark:text-dark-text"
-        >
-          {question.prompt}
-        </h2>
-        {question.code && (
-          <pre
-            dir="ltr"
-            className="overflow-x-auto rounded-xl bg-hero p-4 font-mono text-sm text-[#f1f5f9]"
-          >
-            <code>{question.code}</code>
-          </pre>
-        )}
+    <>
+      <div className="qtext" ref={headingRef} tabIndex={-1} style={{ outline: "none" }}>
+        <span className="qchip">
+          <span className="chip">{t(`student.chapters.${question.chapter}`)}</span>
+        </span>
+        <div>{promptParts(question.prompt)}</div>
+        {question.code && <pre><code>{question.code}</code></pre>}
       </div>
-
-      <div role="radiogroup" aria-label={t("student.daily.choices")} className="flex flex-col gap-3">
+      <div className="opts" role="radiogroup" aria-label={t("student.daily.choices")}>
         {question.options.map((text, i) => (
-          <AnswerOption
-            key={text}
-            letter={LETTERS[i]}
-            text={text}
-            state={stateOf(i)}
-            disabled={checked}
-            onSelect={() => onSelect(i)}
-          />
+          <AnswerOption key={text} text={text} state={stateOf(i)} disabled={checked} onSelect={() => onSelect(i)} />
         ))}
       </div>
-
-      <div aria-live="polite" className="min-h-0">
+      <div aria-live="polite">
         {checked && (
-          <div
-            className={`flex flex-col gap-2 rounded-xl p-4 ${
-              isCorrect
-                ? "bg-success-soft text-success dark:bg-success-dark/15 dark:text-success-dark"
-                : "bg-error-soft text-error dark:bg-error-dark/15 dark:text-error-dark"
-            }`}
-          >
-            <p className="flex items-center gap-2 font-bold">
-              {isCorrect ? (
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <XCircle className="h-5 w-5" aria-hidden="true" />
-              )}
-              {isCorrect ? t("student.daily.correct") : t("student.daily.incorrect")}
-            </p>
-            {!isCorrect && (
-              <p className="text-sm font-semibold">
-                {t("student.daily.correctAnswer", { answer: question.options[question.answer] })}
-              </p>
-            )}
-            <p className="text-sm text-light-text dark:text-dark-text">
-              <b>{t("student.daily.why")}: </b>
-              {question.explanation}
-            </p>
+          <div className={`fb ${ok ? "c-ok" : "c-bad"}`}>
+            <Ph n={ok ? "check-circle" : "info"} />
+            <div>
+              <b>{ok ? t("student.daily.correctCoins", { count: coins ?? 0 }) : mistakeNote ?? t("student.daily.notThis")}</b>
+              <p style={{ color: "var(--text)", marginTop: 4 }}>{question.explanation}</p>
+            </div>
           </div>
         )}
       </div>
-    </Card>
+    </>
   );
 }

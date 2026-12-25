@@ -1,295 +1,243 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
-import { ar as arLocale, enUS } from "date-fns/locale";
-import { Award, CalendarCheck, Coins, PlayCircle, Trophy, Wallet } from "lucide-react";
+import { differenceInCalendarDays } from "date-fns";
 
 import "../../locales/student";
-import StreakCard from "../../components/streak/StreakCard";
-import {
-  announcements,
-  continueWatching,
-  latestResults,
-  makeWeek,
-  newLesson,
-  streak,
-  student,
-  upcomingExam,
-  wallet,
-} from "../../mock/student";
-import { Card, Chip, IconTile, ProgressBar, TextLink } from "./parts";
+import { useLessons } from "../../api/hooks/useLessons";
+import { useGrades } from "../../api/hooks/useGrades";
+import StreakBadge from "../../components/streak/StreakBadge";
+import StreakCalendar from "../../components/streak/StreakCalendar";
+import StreakMascot from "../../components/streak/StreakMascot";
+import { Buddy, streakText } from "../../components/streak/StreakCard";
+import { announcements, streak, upcomingExam, wallet } from "../../mock/student";
+import { lessonStatus, mistakeCount, useStudent } from "../../mock/studentStore";
+import Page from "./Page";
+import Redeem from "./Redeem";
+import { Bar, Chip, Img, PW, Ph, ResultChip, Stat, coverTitle, kindIcon, lessonTitle } from "./parts";
 import { studentPath } from "./paths";
+import { useFmt } from "./useFmt";
 
-function greetingKey(date = new Date()) {
-  const hour = date.getHours();
-  if (hour < 12) return "morning";
-  if (hour < 18) return "afternoon";
-  return "evening";
-}
-
-function gradeTone(score, total) {
-  const pct = (score / total) * 100;
-  if (pct >= 90) return ["excellent", "success"];
-  if (pct >= 75) return ["veryGood", "violet"];
-  if (pct >= 60) return ["good", "cyan"];
-  return ["needsWork", "warning"];
-}
-
-function StatCard({ icon, tone, label, action, to, value, note }) {
-  return (
-    <Card className="flex items-start gap-4">
-      <IconTile icon={icon} tone={tone} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-light-muted dark:text-dark-muted">{label}</p>
-          <Link
-            to={to}
-            className="rounded-md text-xs font-bold text-brand hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand dark:text-brand-dark"
-          >
-            {action}
-          </Link>
-        </div>
-        <p className="font-mono text-2xl font-bold text-light-text dark:text-dark-text">{value}</p>
-        <p className="text-xs text-light-faint dark:text-dark-faint">{note}</p>
-      </div>
-    </Card>
-  );
-}
+const MOTTOS = 6;
 
 export default function Home() {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language === "ar" ? arLocale : enUS;
-  const fmt = (date, pattern = "EEE, MMM d") => format(date, pattern, { locale });
-  const week = makeWeek(streak.current);
+  const { t } = useTranslation();
+  const fmt = useFmt();
+  const s = useStudent();
+  const { data: lessons } = useLessons();
+  const { data: grades } = useGrades();
+  const [motto] = useState(() => Math.floor(Math.random() * MOTTOS));
+  const [redeem, setRedeem] = useState(false);
+  const [pop, setPop] = useState(false);
+
+  const h = new Date().getHours();
+  const greet = h < 5 ? "late" : h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+  const sk = streakText(t, s);
+  const fresh = lessons?.find((l) => l.id === "3-2");
+  const cur = lessons?.find((l) => l.id === "2-2");
+  const nst = fresh && lessonStatus(fresh, s.unlocked);
+  const mc = mistakeCount(s);
+  const dayWord = (d) => {
+    const n = differenceInCalendarDays(new Date(), d);
+    return n <= 0 ? t("student.common.today") : n === 1 ? t("student.common.yesterday") : fmt(d);
+  };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6">
-      <header>
-        <p className="text-sm text-light-faint dark:text-dark-faint">{fmt(new Date(), "EEEE, MMM d")}</p>
-        <h1 className="text-3xl font-extrabold text-light-text dark:text-dark-text">
-          {t(`student.home.greeting.${greetingKey()}`, { name: student.name })}
-        </h1>
-        <p className="text-light-muted dark:text-dark-muted">
-          {t("student.home.subtitle", { count: streak.questionsToday })}
-        </p>
-      </header>
-
-      <section className="grid gap-6 lg:grid-cols-5">
-        <article className="flex flex-col gap-5 rounded-3xl bg-hero p-6 text-white lg:col-span-3">
-          <Chip tone="cyan" className="self-start">
-            {t("student.home.newLesson.badge", { date: fmt(newLesson.uploadedAt, "EEE, MMM d") })}
-          </Chip>
+    <Page>
+      <div className="page-h">
+        <div className="greet">
+          <Img name="d_wave" w={72} h={92} />
           <div>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{newLesson.title}</h2>
-            <p className="text-xl font-bold text-[#e2e8f0]">{newLesson.subtitle}</p>
+            <span className="cap muted greetd">{fmt(new Date(), "EEEE, MMM d")}</span>
+            <h1>{t(`student.home.greet.${greet}`, { name: s.me.firstName })}</h1>
+            <p className="motto">{t(`student.home.motto.${motto}`)}</p>
           </div>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#cbd5e1]">
-            <li>
-              {t("student.home.newLesson.meta", {
-                chapter: newLesson.chapter,
-                topic: newLesson.topic,
-              })}
-            </li>
-            <li>{newLesson.duration}</li>
-            <li>{t("student.home.newLesson.parts", { count: newLesson.parts })}</li>
-            <li>
-              {t("student.home.newLesson.centerClass", {
-                date: fmt(newLesson.centerClass, "EEE, MMM d · h:mm a"),
-              })}
-            </li>
-          </ul>
-          <div className="mt-auto flex flex-col gap-4">
-            <div>
-              <p className="font-mono text-3xl font-bold">
-                {t("student.home.newLesson.price", { amount: newLesson.priceEgp })}
-              </p>
-              <p className="text-sm text-[#cbd5e1]">{t("student.home.newLesson.freeNote")}</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to={studentPath.lesson(newLesson.id)}
-                className="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                {t("student.home.newLesson.details")}
-              </Link>
-              <Link
-                to={studentPath.lesson(newLesson.id)}
-                className="rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                {t("student.home.newLesson.unlock")}
-              </Link>
-            </div>
-          </div>
-        </article>
-
-        <div className="lg:col-span-2">
-          <StreakCard streak={streak} week={week} />
         </div>
-      </section>
+      </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Summary">
-        <StatCard
-          icon={Wallet}
-          tone="brand"
-          label={t("student.home.stats.wallet")}
-          action={t("student.home.stats.walletAction")}
-          to={studentPath.wallet}
-          value={t("student.home.newLesson.price", { amount: wallet.balanceEgp })}
-          note={t("student.home.stats.walletNote", { date: fmt(wallet.lastTopUp, "MMM d") })}
-        />
-        <StatCard
-          icon={Coins}
-          tone="warning"
-          label={t("student.home.stats.coins")}
-          action={t("student.home.stats.coinsAction")}
-          to={studentPath.wallet}
-          value={wallet.coins}
-          note={t("student.home.stats.coinsNote", { count: streak.coinsToday })}
-        />
-        <StatCard
-          icon={Trophy}
-          tone="violet"
-          label={t("student.home.stats.rank", { center: student.center })}
-          action={t("student.home.stats.rankAction")}
-          to={studentPath.leaderboard}
-          value={`#${wallet.rank}`}
-          note={t("student.home.stats.rankNote", { count: wallet.rankChange })}
-        />
-        <StatCard
-          icon={CalendarCheck}
-          tone="success"
-          label={t("student.home.stats.attendance")}
-          action={t("student.home.stats.attendanceAction")}
-          to={studentPath.attendance}
-          value={t("student.home.stats.attendanceValue", {
-            attended: wallet.attended,
-            total: wallet.totalClasses,
-          })}
-          note={t("student.home.stats.attendanceNote", {
-            date: fmt(wallet.nextClass, "EEE, MMM d · h:mm a"),
-          })}
-        />
-      </section>
+      <div className="g2">
+        {fresh ? (
+          <article className="hero">
+            <div className="hb">
+              <span className="live"><b />{t("student.home.newWeek", { date: fmt(fresh.center, "EEE, MMM d") })}</span>
+              <h2>
+                {t("student.lesson.num", { num: fresh.num })}
+                <br />
+                {fresh.name}
+              </h2>
+              <div className="meta2">
+                <span><Ph n="folder-simple" w="duotone" />{t("student.chapterN", { n: fresh.ch })} · {t(`student.chapters.${fresh.ch}`)}</span>
+                <span><Ph n="clock" w="duotone" />{fresh.dur}</span>
+                <span><Ph n="stack" w="duotone" />{t("student.lesson.parts", { count: fresh.parts })}</span>
+              </div>
+              <div className="meta2">
+                <span><Ph n="buildings" w="duotone" />{t("student.home.centerClass", { date: fmt(fresh.center, "EEE, MMM d · h:mm a") })}</span>
+              </div>
+              <div className="buy">
+                {nst === "locked" ? (
+                  <>
+                    <div>
+                      <b>{t("student.egp", { n: fresh.price })}</b>
+                      <small>{t("student.home.orFree", { day: fmt(fresh.center, "EEEE") })}</small>
+                    </div>
+                    <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                      <Link className="btn btn-ghost" to={studentPath.lesson(fresh.id)}>{t("student.lesson.details")}</Link>
+                      <Link className="btn btn-p btn-lg" to={studentPath.lesson(fresh.id)}><Ph n="lock-simple-open" w="bold" />{t("student.home.unlockLesson")}</Link>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <b>{t("student.lesson.unlocked")}</b>
+                    </div>
+                    <Link className="btn btn-p btn-lg" to={studentPath.lesson(fresh.id)}><Ph n="play" w="fill" />{t("student.home.watchNow")}</Link>
+                  </>
+                )}
+              </div>
+            </div>
+            <PW img={fresh.img} ch={fresh.ch} num={fresh.num} title={coverTitle(t, fresh)} lock={nst === "locked"} />
+          </article>
+        ) : (
+          <div className="card skel" style={{ minHeight: 320 }} aria-hidden="true" />
+        )}
 
-      <section className="grid gap-6 lg:grid-cols-5">
-        <Card className="flex flex-col gap-4 sm:flex-row lg:col-span-3">
-          <div
-            aria-hidden="true"
-            className="flex aspect-video w-full items-center justify-center rounded-xl bg-gradient-to-br from-hero to-hero-secondary text-white sm:w-56 sm:shrink-0"
-          >
-            <PlayCircle className="h-10 w-10 opacity-80" />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-xs font-semibold text-light-faint dark:text-dark-faint">
-              {t("student.home.continue.title")}
-            </p>
-            <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-              {continueWatching.title}
-            </h2>
-            <p className="text-sm text-light-muted dark:text-dark-muted">
-              {t("student.home.newLesson.meta", {
-                chapter: continueWatching.chapter,
-                topic: continueWatching.topic,
-              })}{" "}
-              · {t("student.home.continue.left", { count: continueWatching.minutesLeft })}
-            </p>
-            <div className="flex items-center gap-3">
-              <ProgressBar value={continueWatching.progress} label={t("student.home.continue.title")} />
-              <span className="font-mono text-xs text-light-muted dark:text-dark-muted">
-                {continueWatching.progress}%
-              </span>
+        <div className="card today">
+          <div className="flamebig">
+            <StreakBadge state={sk.badge} size={64} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <b className="sk-t" style={{ fontSize: 24, lineHeight: "32px" }}>{sk.title}</b>
+              <p className="cap muted">{sk.sub}</p>
             </div>
-            <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to={studentPath.lesson(continueWatching.id)}
-                className="rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                {t("student.home.continue.resume")}
-              </Link>
-              <span className="text-xs text-light-faint dark:text-dark-faint">
-                {t("student.home.continue.unlockedUntil", {
-                  date: fmt(continueWatching.unlockedUntil, "EEE, MMM d"),
-                })}
-              </span>
-            </div>
+            <Buddy s={s} onOpen={() => setPop(true)} />
           </div>
-        </Card>
-
-        <Card className="flex flex-col gap-4 lg:col-span-2">
-          <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-            {t("student.home.exam.title")}
-          </h2>
-          <div className="flex items-center gap-3">
-            <IconTile icon={Award} tone="violet" />
-            <div>
-              <p className="font-bold text-light-text dark:text-dark-text">{upcomingExam.title}</p>
-              <p className="text-sm text-light-muted dark:text-dark-muted">
-                {t("student.home.exam.opens", {
-                  date: fmt(upcomingExam.opensAt, "EEE, MMM d · h:mm a"),
-                  minutes: upcomingExam.minutes,
-                })}
-              </p>
-            </div>
+          <StreakCalendar days={sk.days} pattern="EEEEE" />
+          <div>
+            <span className="cap muted">{t("student.home.todayChapter", { n: 2 })}</span>
+            <h2 style={{ marginTop: 4 }}>{t("student.home.threeQ", { count: streak.questionsToday, minutes: streak.minutesToday })}</h2>
+            <p className="muted" style={{ marginTop: 4 }}>{t("student.home.upTo", { coins: streak.coinsToday })}</p>
           </div>
-          <Link
-            to={studentPath.mistakes}
-            className="mt-auto rounded-xl border border-light-border px-4 py-2.5 text-center text-sm font-bold text-light-text transition hover:bg-light-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover"
-          >
-            {t("student.home.exam.fix", { count: upcomingExam.mistakesToFix })}
+          <div className="chiprow">
+            {sk.best > 0 && <Chip icon="medal" iconW="fill">{t("student.streak.best", { count: sk.best })}</Chip>}
+            <Chip tone="c-navy" icon="snowflake" iconW="fill">{t("student.home.freezeReady", { count: s.freezes })}</Chip>
+            <Chip icon="coins" iconW="fill" style={{ background: "var(--cyan-soft)", color: "var(--cyan-ink)" }}>{t("student.home.coinsToday", { coins: streak.coinsToday })}</Chip>
+          </div>
+          <Link className="btn btn-p btn-lg" to={studentPath.daily} style={{ marginTop: "auto" }}>
+            {s.dq.counted ? t("student.home.seeResult") : t("student.home.startQ")}
+            <Ph n="arrow-right" w="bold" />
           </Link>
-        </Card>
-      </section>
+        </div>
+      </div>
 
-      <section className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-              {t("student.home.results.title")}
-            </h2>
-            <TextLink to={studentPath.grades}>{t("student.home.results.seeAll")}</TextLink>
-          </div>
-          <ul className="divide-y divide-light-border dark:divide-dark-border">
-            {latestResults.map((r) => {
-              const [label, tone] = gradeTone(r.score, r.total);
-              return (
-                <li key={r.id} className="flex items-center justify-between gap-4 py-3">
-                  <div>
-                    <p className="font-bold text-light-text dark:text-dark-text">{r.title}</p>
-                    <p className="text-xs text-light-muted dark:text-dark-muted">
-                      {t(`student.home.results.${r.kind}`)} · {fmt(r.date, "MMM d")}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="font-mono font-bold text-light-text dark:text-dark-text">
-                      {r.score} / {r.total}
-                    </span>
-                    <Chip tone={tone}>{t(`student.home.results.${label}`)}</Chip>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+      <div className="stats">
+        <Stat
+          icon="wallet"
+          value={t("student.egp", { n: s.wallet })}
+          label={t("student.home.wallet")}
+          action={<button type="button" className="btn btn-t act" onClick={() => setRedeem(true)}>{t("student.home.topUp")}</button>}
+          sub={t("student.home.lastTopUp", { date: fmt(wallet.lastTopUp, "MMM d") })}
+        />
+        <Stat
+          icon="coins"
+          value={s.coins}
+          label={t("student.home.coins")}
+          action={<Link className="btn btn-t act" to={studentPath.profile}>{t("student.home.shop")}</Link>}
+          sub={t("student.home.possible", { coins: streak.coinsToday })}
+        />
+        <Stat
+          icon="trophy"
+          value={`#${wallet.rank}`}
+          label={t("student.home.rankIn", { center: s.me.center })}
+          action={<Link className="btn btn-t act" to={studentPath.leaderboard}>{t("student.home.board")}</Link>}
+          sub={t("student.home.upVs", { n: wallet.rankChange })}
+        />
+        <Stat
+          icon="calendar-check"
+          value={t("student.home.xOfY", { x: wallet.attended, y: wallet.totalClasses })}
+          label={t("student.home.attended")}
+          action={<Link className="btn btn-t act" to={studentPath.attendance}>{t("student.home.view")}</Link>}
+          sub={t("student.home.nextClass", { date: fmt(wallet.nextClass, "EEE, MMM d · h:mm a") })}
+        />
+      </div>
 
-        <Card className="lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-              {t("student.home.announcements.title")}
-            </h2>
-            <span className="text-xs text-light-faint dark:text-dark-faint">
-              {t("student.home.announcements.from")}
-            </span>
+      <div className="g2">
+        {cur ? (
+          <div className="card cont">
+            <PW img={cur.img} ch={cur.ch} num={cur.num} title={coverTitle(t, cur)} />
+            <div>
+              <span className="cap muted">{t("student.home.continue")}</span>
+              <h2>{lessonTitle(t, cur)}</h2>
+              <p className="muted">{t("student.chapterN", { n: cur.ch })} · {t(`student.chapters.${cur.ch}`)} · {t("student.home.minLeft", { count: cur.minutesLeft })}</p>
+              <div className="row" style={{ margin: "16px 0" }}>
+                <Bar value={cur.progress} label={lessonTitle(t, cur)} />
+                <span className="cap muted">{cur.progress}%</span>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <Link className="btn btn-p" to={studentPath.lesson(cur.id)}><Ph n="play" w="fill" />{t("student.home.resume")}</Link>
+                <span className="tiny"><Ph n="hourglass" />{t("student.home.openUntil", { date: fmt(cur.access.date) })}</span>
+              </div>
+            </div>
           </div>
-          <ul className="flex flex-col gap-3">
-            {announcements.map((a) => (
-              <li key={a.id} className="rounded-xl bg-light-surface p-3 dark:bg-dark-surface">
-                <p className="font-bold text-light-text dark:text-dark-text">{a.title}</p>
-                <p className="text-xs text-light-muted dark:text-dark-muted">{fmt(a.at, "EEE, MMM d")}</p>
-              </li>
+        ) : (
+          <div className="card skel" style={{ minHeight: 160 }} aria-hidden="true" />
+        )}
+        <div className="card pad exc">
+          <Img name="d_pencil" w={56} h={84} className="cornerimg" />
+          <h2>{t("student.home.upcoming")}</h2>
+          <div className="li" style={{ paddingBottom: 0 }}>
+            <div className="ico"><Ph n="calendar-dots" w="duotone" /></div>
+            <div>
+              <b>{upcomingExam.title}</b>
+              <span className="cap muted">{t("student.home.opens", { date: fmt(upcomingExam.opensAt, "EEE, MMM d · h:mm a"), min: upcomingExam.minutes })}</span>
+            </div>
+          </div>
+          <div className="sep" style={{ margin: "16px 0" }} />
+          <Link className="btn btn-s" to={studentPath.mistakes} style={{ width: "100%" }}>
+            <Ph n="arrow-counter-clockwise" />
+            {t("student.home.fixFirst", { count: mc })}
+          </Link>
+        </div>
+      </div>
+
+      <div className="g2">
+        <div className="card pad">
+          <div className="between">
+            <h2>{t("student.home.latest")}</h2>
+            <Link className="btn btn-t" to={studentPath.grades}>{t("student.home.seeAll")}</Link>
+          </div>
+          <div className="list" style={{ marginTop: 8 }}>
+            {(grades ?? []).slice(0, 3).map((g) => (
+              <div className="li" key={g.id}>
+                <div className="ico"><Ph n={kindIcon(g.kind)} w="duotone" /></div>
+                <div>
+                  <b>{g.title}</b>
+                  <span className="cap muted">{t(`student.kind.${g.kind}`)} · {fmt(g.date, "MMM d")}</span>
+                </div>
+                <div className="r">
+                  <b>{g.s} / {g.m}</b>
+                  <ResultChip ratio={g.s / g.m} />
+                </div>
+              </div>
             ))}
-          </ul>
-        </Card>
-      </section>
-    </div>
+          </div>
+        </div>
+        <div className="card pad">
+          <div className="between">
+            <h2>{t("student.home.announcements")}</h2>
+            <span className="cap muted">{t("student.home.fromTeacher")}</span>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            {announcements.map((a) => (
+              <div className="ann" key={a.id}>
+                <b>{t(`student.home.ann.${a.id}`)}</b>
+                <p className="cap muted">{t(`student.home.where.${a.where}`)} · {dayWord(a.at)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {redeem && <Redeem onClose={() => setRedeem(false)} />}
+      {pop && <StreakMascot n={sk.n || 1} onClose={() => setPop(false)} />}
+    </Page>
   );
 }

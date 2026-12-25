@@ -1,102 +1,78 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Award, ClipboardList, TrendingUp } from "lucide-react";
 
 import "../../locales/student";
 import { useGrades } from "../../api/hooks/useGrades";
-import { Card, Chip, IconTile, PageHeader, ProgressBar, SkeletonCards, pageClass } from "./parts";
+import Page from "./Page";
+import { PageHead, ResultChip, Stat } from "./parts";
+import { studentPath } from "./paths";
 import { useFmt } from "./useFmt";
 
-const pct = (g) => Math.round((g.score / g.total) * 100);
-
-function Stat({ icon, tone, label, value }) {
-  return (
-    <Card className="flex items-center gap-4">
-      <IconTile icon={icon} tone={tone} />
-      <div>
-        <p className="text-sm font-semibold text-light-muted dark:text-dark-muted">{label}</p>
-        <p className="text-2xl font-extrabold text-light-text dark:text-dark-text">{value}</p>
-      </div>
-    </Card>
-  );
-}
+const FILTERS = ["all", "homework", "lessonQuiz", "chapterExam", "daily"];
 
 export default function Grades() {
   const { t } = useTranslation();
   const fmt = useFmt();
   const { data: grades, isLoading } = useGrades();
-
-  if (isLoading) {
-    return (
-      <div className={pageClass}>
-        <PageHeader title={t("student.grades.title")} />
-        <SkeletonCards count={3} />
-      </div>
-    );
-  }
-
-  const average = grades.length ? Math.round(grades.reduce((s, g) => s + pct(g), 0) / grades.length) : 0;
-  const best = grades.length ? Math.max(...grades.map(pct)) : 0;
-  const chapterIds = [...new Set(grades.map((g) => g.chapter))].sort();
-  const byChapter = chapterIds.map((c) => {
-    const items = grades.filter((g) => g.chapter === c);
-    return { chapter: c, value: Math.round(items.reduce((s, g) => s + pct(g), 0) / items.length) };
-  });
+  const [f, setF] = useState("all");
+  const rows = (grades ?? []).filter((g) => f === "all" || g.kind === f);
+  const avg = grades?.length ? (grades.reduce((a, g) => a + g.s / g.m, 0) / grades.length) * 100 : 0;
+  const best = grades?.reduce((b, g) => (!b || g.s / g.m > b.s / b.m ? g : b), null);
 
   return (
-    <div className={pageClass}>
-      <PageHeader title={t("student.grades.title")} subtitle={t("student.grades.subtitle")} />
-
-      {grades.length === 0 ? (
-        <Card>
-          <p className="font-semibold text-light-muted dark:text-dark-muted">{t("student.grades.empty")}</p>
-        </Card>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat icon={TrendingUp} tone="brand" label={t("student.grades.average")} value={t("student.grades.percent", { value: average })} />
-            <Stat icon={Award} tone="warning" label={t("student.grades.best")} value={t("student.grades.percent", { value: best })} />
-            <Stat icon={ClipboardList} tone="cyan" label={t("student.grades.count")} value={grades.length} />
-          </div>
-
-          <Card className="flex flex-col gap-4">
-            <h2 className="text-xl font-extrabold text-light-text dark:text-dark-text">{t("student.grades.byChapter")}</h2>
-            <ul className="flex flex-col gap-4">
-              {byChapter.map((c) => (
-                <li key={c.chapter} className="flex flex-col gap-1">
-                  <div className="flex justify-between text-sm font-bold text-light-text dark:text-dark-text">
-                    <span>{t("student.grades.chapter", { n: c.chapter })}</span>
-                    <span>{t("student.grades.percent", { value: c.value })}</span>
-                  </div>
-                  <ProgressBar value={c.value} label={t("student.grades.chapter", { n: c.chapter })} />
-                </li>
+    <Page>
+      <PageHead title={t("student.grades.title")} sub={t("student.grades.sub")} />
+      <div className="stats three">
+        <Stat icon="chart-line-up" tone="c-navy" value={`${avg.toFixed(1)}%`} label={t("student.grades.average")} />
+        <Stat icon="list-checks" tone="c-grey" value={grades?.length ?? "–"} label={t("student.grades.done")} />
+        <Stat icon="medal" tone="c-ok" value={best ? `${best.s} / ${best.m}` : "–"} label={best ? t("student.grades.best", { name: best.title }) : t("student.grades.bestNone")} />
+      </div>
+      <div className="chips">
+        {FILTERS.map((k) => (
+          <button key={k} type="button" className="fchip" aria-pressed={f === k} onClick={() => setF(k)}>
+            {t(`student.kind.${k}`)}
+          </button>
+        ))}
+      </div>
+      <div className="card" style={{ overflow: "hidden" }}>
+        {isLoading ? (
+          <div className="skel" style={{ height: 240 }} aria-hidden="true" />
+        ) : (
+          <table className="tbl resp">
+            <thead>
+              <tr>
+                <th>{t("student.grades.assessment")}</th>
+                <th className="hm">{t("student.grades.type")}</th>
+                <th>{t("student.grades.score")}</th>
+                <th className="hm">{t("student.grades.date")}</th>
+                <th>{t("student.grades.result")}</th>
+                <th><span className="sr">{t("student.grades.actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((g) => (
+                <tr key={g.id}>
+                  <td>
+                    <b>{g.title}</b>
+                    <div className="cap muted mobile-only">{t(`student.kind.${g.kind}`)} · {fmt(g.date, "MMM d")}</div>
+                  </td>
+                  <td className="hm">{t(`student.kind.${g.kind}`)}</td>
+                  <td><b>{g.s} / {g.m}</b></td>
+                  <td className="hm muted">{fmt(g.date, "MMM d")}</td>
+                  <td><ResultChip ratio={g.s / g.m} /></td>
+                  <td style={{ textAlign: "end" }}>
+                    <Link className="btn btn-t" to={studentPath.mistakes}>
+                      {g.s < g.m ? t("student.grades.reviewWrong", { count: g.m - g.s }) : t("student.lesson.review")}
+                    </Link>
+                  </td>
+                </tr>
               ))}
-            </ul>
-          </Card>
-
-          <section aria-labelledby="grades-all" className="flex flex-col gap-3">
-            <h2 id="grades-all" className="text-xl font-extrabold text-light-text dark:text-dark-text">
-              {t("student.grades.all")}
-            </h2>
-            <ul className="flex flex-col gap-3">
-              {grades.map((g) => (
-                <li key={g.id}>
-                  <Card className="flex flex-wrap items-center justify-between gap-3 py-4">
-                    <div>
-                      <p className="font-bold text-light-text dark:text-dark-text">{g.title}</p>
-                      <p className="text-sm text-light-muted dark:text-dark-muted">
-                        {t("student.grades.chapter", { n: g.chapter })} · {fmt(g.date, "MMM d")}
-                      </p>
-                    </div>
-                    <Chip tone={pct(g) >= 75 ? "success" : pct(g) >= 50 ? "warning" : "error"}>
-                      {g.score} / {g.total} · {t("student.grades.percent", { value: pct(g) })}
-                    </Chip>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
-    </div>
+            </tbody>
+          </table>
+        )}
+      </div>
+      <p className="cap muted">{t("student.grades.note")}</p>
+    </Page>
   );
 }

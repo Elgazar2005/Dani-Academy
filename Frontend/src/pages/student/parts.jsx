@@ -1,103 +1,236 @@
-// Small building blocks shared by the student pages. They follow the landing page style:
-// rounded cards with a thin border, soft blue icon tiles, pill chips.
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+/* eslint-disable react-refresh/only-export-components */
+// Building blocks shared by the student pages. Markup and class names follow the approved prototype;
+// the styles live in student.css, scoped under ".dz" so nothing leaks into the rest of the app.
+import "./phosphor.css";
+import "./student.css";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { IMG } from "../../assets/student";
 
-export function Card({ as: Tag = "div", className = "", children, ...rest }) {
-  return (
-    <Tag
-      className={`rounded-2xl border border-light-border bg-light-card p-5 shadow-sm dark:border-dark-border dark:bg-dark-card ${className}`}
-      {...rest}
-    >
-      {children}
-    </Tag>
-  );
+// Phosphor icon. w: "fill" | "bold" | "duotone" (regular when omitted).
+export function Ph({ n, w, className = "", style }) {
+  return <i className={`${w ? `ph-${w}` : "ph"} ph-${n} ${className}`.trim()} style={style} aria-hidden="true" />;
 }
 
-const TONES = {
-  brand: "bg-brand/10 text-brand dark:bg-brand-dark/15 dark:text-brand-dark",
-  cyan: "bg-chip-cyan text-chip-cyan-text dark:bg-chip-dark-cyan/15 dark:text-chip-dark-cyan-text",
-  violet: "bg-chip text-chip-text dark:bg-chip-dark dark:text-chip-dark-text",
-  warning: "bg-warning-soft text-warning dark:bg-warning-dark/15 dark:text-warning-dark",
-  success: "bg-success-soft text-success dark:bg-success-dark/15 dark:text-success-dark",
-  error: "bg-error-soft text-error dark:bg-error-dark/15 dark:text-error-dark",
-};
-
-export function IconTile({ icon: Icon, tone = "brand", size = "md" }) {
-  const box = size === "lg" ? "h-14 w-14 rounded-2xl" : "h-10 w-10 rounded-xl";
-  const glyph = size === "lg" ? "h-7 w-7" : "h-5 w-5";
+export function Chip({ tone = "c-grey", icon, iconW, className = "", style, children }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center ${box} ${TONES[tone]}`}>
-      <Icon className={glyph} aria-hidden="true" />
-    </span>
-  );
-}
-
-export function Chip({ tone = "violet", className = "", children }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${TONES[tone]} ${className}`}
-    >
+    <span className={`chip ${tone} ${className}`.trim()} style={style}>
+      {icon && <Ph n={icon} w={iconW} />}
       {children}
     </span>
   );
 }
 
-export function TextLink({ to, children }) {
-  return (
-    <Link
-      to={to}
-      className="inline-flex items-center gap-1 rounded-md text-sm font-bold text-brand hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-brand-dark"
-    >
-      {children}
-      <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-    </Link>
-  );
-}
+export const Img = ({ name, w, h, contain = true, className, style }) => (
+  <img
+    src={IMG[name]}
+    alt=""
+    width={w}
+    height={h}
+    className={className}
+    style={contain ? { objectFit: "contain", ...style } : style}
+  />
+);
 
-export function ProgressBar({ value, label }) {
+export function Bar({ value, label }) {
   return (
-    <div
-      role="progressbar"
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label={label}
-      className="h-2 w-full overflow-hidden rounded-full bg-light-hover dark:bg-dark-hover"
-    >
-      <div
-        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-brand to-[#8b5cf6]"
-        style={{ width: `${value}%` }}
-      />
+    <div className="bar" style={{ flex: 1 }} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+      <i style={{ width: `${value}%` }} />
     </div>
   );
 }
 
-export function PageHeader({ title, subtitle, children }) {
+export function PageHead({ title, sub, children, mascot }) {
+  const text = (
+    <div>
+      <h1>{title}</h1>
+      {sub && <p>{sub}</p>}
+    </div>
+  );
   return (
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-3xl font-extrabold text-light-text dark:text-dark-text">{title}</h1>
-        {subtitle && <p className="mt-1 text-light-muted dark:text-dark-muted">{subtitle}</p>}
+    <div className="page-h">
+      {mascot ? (
+        <div className="greet">
+          <Img name={mascot} w={72} h={92} />
+          {text}
+        </div>
+      ) : (
+        text
+      )}
+      {children}
+    </div>
+  );
+}
+
+// icon tone: "" (brand) | c-grey | c-navy | c-ok | c-bad
+export function Stat({ icon, tone = "", value, label, action, sub }) {
+  return (
+    <div className="card stat">
+      <div className={`ico ${tone}`}>
+        <Ph n={icon} w="duotone" />
       </div>
-      {children}
-    </header>
-  );
-}
-
-// Placeholder shaped like a card while data loads.
-export function SkeletonCards({ count = 3 }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="h-40 animate-pulse rounded-2xl bg-light-hover dark:bg-dark-hover" />
-      ))}
+      <div className="sb">
+        <div className="between">
+          <small>{label}</small>
+          {action}
+        </div>
+        <b>{value}</b>
+        {sub && <span className="sub">{sub}</span>}
+      </div>
     </div>
   );
 }
 
-export const pageClass = "mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6";
-export const buttonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-5 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
-export const ghostButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-light-border bg-light-card px-5 py-3 text-base font-bold text-light-text transition hover:border-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-dark-border dark:bg-dark-card dark:text-dark-text dark:hover:border-brand-dark";
+// Lesson or exam cover. Uses the thumbnail when there is one, otherwise a generated cover.
+export function Poster({ img, ch = 0, num, title, isNew, free, lock }) {
+  const { t } = useTranslation();
+  const tags = (
+    <div className="ptag">
+      {isNew && <span className="chip new">{t("student.lesson.new")}</span>}
+      {free && <span className="chip">{t("student.lesson.free")}</span>}
+    </div>
+  );
+  const lk = lock && (
+    <div className="lockv">
+      <span>
+        <Ph n="lock-simple" />
+      </span>
+    </div>
+  );
+  if (img) {
+    return (
+      <div className="poster" style={{ backgroundImage: `url(${IMG[img]})` }}>
+        {tags}
+        {lk}
+      </div>
+    );
+  }
+  const c = ["", "c2", "c3", "c4"][ch % 4];
+  return (
+    <div className={`poster gen ${c}`}>
+      {tags}
+      <div className="k" style={{ marginTop: isNew || free ? 24 : 0 }}>
+        {ch ? t("student.chapterN", { n: ch }) : t("student.bonus")}
+      </div>
+      <div>
+        <div className="n" dir="ltr">
+          {ch ? num ?? "" : "</>"}
+        </div>
+        <div className="t">{title}</div>
+      </div>
+      <div className="code" dir="ltr">{"{ }"}</div>
+      {lk}
+    </div>
+  );
+}
+export const PW = (props) => (
+  <div className="pw">
+    <Poster {...props} />
+  </div>
+);
+
+/* ---------- toasts ---------- */
+let toasts = [];
+const toastSubs = new Set();
+const emit = () => toastSubs.forEach((f) => f());
+export function toast(text, icon = "check-circle") {
+  const id = Math.random();
+  toasts = [...toasts.slice(-2), { id, text, icon }];
+  emit();
+  setTimeout(() => {
+    toasts = toasts.filter((x) => x.id !== id);
+    emit();
+  }, 3200);
+}
+export function ToastHost() {
+  const list = useSyncExternalStore(
+    (f) => (toastSubs.add(f), () => toastSubs.delete(f)),
+    () => toasts,
+  );
+  return createPortal(
+    <div className="dz">
+      <div className="toasts" role="status" aria-live="polite">
+        {list.map((x) => (
+          <div className="toast" key={x.id}>
+            <Ph n={x.icon} w="fill" />
+            {x.text}
+          </div>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* ---------- modal ---------- */
+export function Modal({ onClose, sheet, wide, cls = "", label, children }) {
+  const box = useRef(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const prev = document.activeElement;
+    box.current?.querySelector("input,select,textarea,button")?.focus();
+    const onKey = (e) => e.key === "Escape" && close.current();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prev?.focus?.();
+    };
+  }, []);
+  return createPortal(
+    <div className="dz">
+      <div
+        className={`scrim ${sheet ? "sheetwrap" : ""} ${wide ? "wide" : ""} ${cls}`.trim()}
+        onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      >
+        <div className="modal" role="dialog" aria-modal="true" aria-label={label} ref={box}>
+          {children}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+export function CloseBtn({ onClose }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" className="ib" aria-label={t("student.common.close")} style={{ margin: "-8px -8px 0 0" }} onClick={onClose}>
+      <Ph n="x" />
+    </button>
+  );
+}
+
+// Round hexagon streak badge from the prototype. st: on | off | broken
+export function HexBadge({ st, size = 56 }) {
+  const on = st === "on";
+  return (
+    <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M28 4l20.8 12v24L28 52 7.2 40V16z" fill={on ? "#2563EB" : "var(--surface2)"} stroke={on ? "#2563EB" : "var(--border)"} strokeWidth="3" strokeLinejoin="round" />
+      <path
+        d="M28 13c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-8 5-11 1 3 2 4 3.5 4.5C26 20 26 16 28 13z"
+        fill={on ? "#67E8F9" : "var(--faint)"}
+        opacity={st === "broken" ? 0.5 : 1}
+      />
+    </svg>
+  );
+}
+
+export const lessonTitle = (t, l) => {
+  if (!l.num) return l.title;
+  return l.name ? t("student.lesson.full", { num: l.num, name: l.name }) : t("student.lesson.num", { num: l.num });
+};
+// Short title used on covers: the name when there is one, otherwise "Lesson 2.3".
+export const coverTitle = (t, l) => l.name ?? (l.num ? t("student.lesson.num", { num: l.num }) : l.title);
+
+const KIND_ICON = { lessonQuiz: "exam", chapterExam: "certificate", homework: "note-pencil", daily: "lightning" };
+export const kindIcon = (k) => KIND_ICON[k] ?? "chart-bar";
+
+// Result label from the score ratio. Cutoffs are placeholders until Eng. Daniel confirms them.
+export function ResultChip({ ratio }) {
+  const { t } = useTranslation();
+  const [tone, key] = ratio >= 0.9 ? ["c-ok", "excellent"] : ratio >= 0.8 ? ["c-navy", "veryGood"] : ratio >= 0.65 ? ["c-warn", "good"] : ["c-bad", "review"];
+  return <Chip tone={tone}>{t(`student.grades.label.${key}`)}</Chip>;
+}
