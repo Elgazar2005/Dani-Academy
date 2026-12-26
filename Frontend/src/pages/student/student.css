@@ -564,3 +564,12 @@
 .dark .dz .way .ico{background:#223056;color:#9db4ff}
 .dark .dz .way .ico.c-ok{background:#16382a;color:#6fe0a0}
 @media (max-width:900px){.dz .ways{grid-template-columns:1fr}}
+
+/* fixes from click-through report */
+.dz .play i{font-size:32px;line-height:1;display:block}
+.dz .rankc .rankimg{width:72px;height:84px}
+.dz .rankc>p{max-width:calc(100% - 8px)}
+.dz .idc>*{min-width:0}
+.dz .idc .row{flex-wrap:wrap}
+.dz .idc .qr{flex-shrink:0;max-width:140px}
+.dz .idc .qr svg,.dz .idc .qr img,.dz .idc .qr canvas{max-width:100%;height:auto}
