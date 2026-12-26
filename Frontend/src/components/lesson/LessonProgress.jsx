@@ -1,13 +1,10 @@
-import { useTranslation } from "react-i18next";
-import { ProgressBar } from "../../pages/student/parts";
+import { Bar } from "../../pages/student/parts";
 
-export default function LessonProgress({ value }) {
-  const { t } = useTranslation();
-  const label = t("student.lessons.progress", { value });
+export default function LessonProgress({ value, label }) {
   return (
-    <div className="flex flex-col gap-1">
-      <ProgressBar value={value} label={label} />
-      <p className="text-xs font-semibold text-light-muted dark:text-dark-muted">{label}</p>
+    <div className="row" style={{ gap: 8 }}>
+      <Bar value={value} label={label} />
+      <span className="cap muted">{value}%</span>
     </div>
   );
 }

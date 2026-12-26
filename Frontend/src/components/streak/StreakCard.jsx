@@ -1,55 +1,64 @@
-import { Link } from "react-router-dom";
+/* eslint-disable react-refresh/only-export-components */
 import { useTranslation } from "react-i18next";
-import { Card, Chip } from "../../pages/student/parts";
-import { studentPath } from "../../pages/student/paths";
+import { Chip, Img } from "../../pages/student/parts";
+import { actions, streakInfo, useStudent } from "../../mock/studentStore";
 import StreakBadge from "./StreakBadge";
 import StreakCalendar from "./StreakCalendar";
+import { mascotImage } from "./StreakMascot";
 
-export default function StreakCard({ streak, week }) {
+export function streakText(t, s) {
+  const info = streakInfo(s);
+  const next = info.n + 1;
+  const map = {
+    activeOpen: [t("student.streak.days", { count: info.n }), t("student.streak.finishToday", { count: next })],
+    activeDone: [t("student.streak.days", { count: info.n }), t("student.streak.doneToday")],
+    newNone: [t("student.streak.none"), t("student.streak.startOne")],
+    newDone: [t("student.streak.days", { count: 1 }), t("student.streak.dayOne")],
+    brokenNone: [t("student.streak.ended"), t("student.streak.missed")],
+    brokenDone: [t("student.streak.days", { count: 1 }), t("student.streak.newStarts")],
+  };
+  return { ...info, title: map[info.key][0], sub: map[info.key][1] };
+}
+
+// The little mascot next to the streak. Opens the milestone pop-up.
+export function Buddy({ s, onOpen }) {
   const { t } = useTranslation();
-
+  const info = streakInfo(s);
+  const sad = s.mode === "broken" && !s.dq.counted;
   return (
-    <Card className="flex flex-col gap-5">
-      <div className="flex items-center gap-4">
-        <StreakBadge size="lg" count={streak.current} />
-        <div>
-          <h2 className="text-2xl font-extrabold text-light-text dark:text-dark-text">
-            {t("student.home.streak.title", { count: streak.current })}
-          </h2>
-          <p className="text-sm text-light-muted dark:text-dark-muted">
-            {t("student.home.streak.hint", { next: streak.current + 1 })}
-          </p>
+    <button type="button" className="buddy" onClick={onOpen} aria-label={t("student.streak.openBuddy")}>
+      <Img name={sad ? "d_sad" : mascotImage(info.n)} w={64} h={76} />
+    </button>
+  );
+}
+
+// Streak card used beside the daily questions. The Active / New / Broken switch is a demo control.
+export default function StreakCard({ onMascot }) {
+  const { t } = useTranslation();
+  const s = useStudent();
+  const k = streakText(t, s);
+  return (
+    <div className="card pad stack">
+      <div className="row">
+        <StreakBadge state={k.badge} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b className="sk-t">{k.title}</b>
+          <p className="cap muted">{k.sub}</p>
+          {k.best > 0 && <Chip style={{ marginTop: 6 }}>{t("student.streak.best", { count: k.best })}</Chip>}
+        </div>
+        <Buddy s={s} onOpen={onMascot} />
+      </div>
+      <StreakCalendar days={k.days} />
+      <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
+        <span className="cap muted">{t("student.streak.demo")}</span>
+        <div className="seg sm">
+          {["active", "new", "broken"].map((m) => (
+            <button key={m} type="button" aria-pressed={s.mode === m} onClick={() => actions.setMode(m)}>
+              {t(`student.streak.mode.${m}`)}
+            </button>
+          ))}
         </div>
       </div>
-
-      <StreakCalendar days={week} />
-
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-bold text-light-text dark:text-dark-text">
-          {t("student.home.streak.todayTitle", {
-            count: streak.questionsToday,
-            minutes: streak.minutesToday,
-          })}
-        </h3>
-        <p className="text-sm text-light-muted dark:text-dark-muted">
-          {t("student.home.streak.todayHint", { coins: streak.coinsToday })}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Chip tone="violet">{t("student.home.streak.best", { count: streak.best })}</Chip>
-        {streak.freezes > 0 && (
-          <Chip tone="cyan">{t("student.home.streak.freeze", { count: streak.freezes })}</Chip>
-        )}
-        <Chip tone="success">{t("student.home.streak.coins", { count: streak.coinsToday })}</Chip>
-      </div>
-
-      <Link
-        to={studentPath.daily}
-        className="mt-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-3 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        {t("student.home.streak.start")}
-      </Link>
-    </Card>
+    </div>
   );
 }

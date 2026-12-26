@@ -1,74 +1,88 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarCheck } from "lucide-react";
 
 import "../../locales/student";
 import { useAttendance } from "../../api/hooks/useAttendance";
-import { Card, Chip, IconTile, PageHeader, SkeletonCards, TextLink, pageClass } from "./parts";
+import { wallet } from "../../mock/student";
+import Page from "./Page";
+import { Chip, CloseBtn, Modal, PageHead, Ph, Stat, toast } from "./parts";
 import { studentPath } from "./paths";
 import { useFmt } from "./useFmt";
 
-const TONE = { present: "success", late: "warning", absent: "error", excused: "cyan" };
+const TONE = { present: ["c-ok", "check"], late: ["c-warn", "clock"], absent: ["c-bad", "x"] };
+const REASONS = ["absent", "late", "unlock", "other"];
 
 export default function Attendance() {
   const { t } = useTranslation();
   const fmt = useFmt();
-  const { data, isLoading } = useAttendance();
-
-  if (isLoading) {
-    return (
-      <div className={pageClass}>
-        <PageHeader title={t("student.attendance.title")} />
-        <SkeletonCards count={3} />
-      </div>
-    );
-  }
-
-  const count = (s) => data.sessions.filter((x) => x.status === s).length;
-  const attended = count("present") + count("late");
+  const { data: rows, isLoading } = useAttendance();
+  const [report, setReport] = useState(null);
+  const pct = ((wallet.attended / wallet.totalClasses) * 100).toFixed(1);
 
   return (
-    <div className={pageClass}>
-      <PageHeader title={t("student.attendance.title")} subtitle={t("student.attendance.center", { center: data.center })} />
+    <Page>
+      <PageHead title={t("student.attendance.title")} sub={t("student.attendance.sub")}>
+        <Link className="btn btn-s" to={studentPath.profile}><Ph n="qr-code" />{t("student.lessons.showQr")}</Link>
+      </PageHead>
+      <div className="stats three">
+        <Stat icon="calendar-check" value={`${pct}%`} label={t("student.attendance.rate")} />
+        <Stat icon="checks" value={`${wallet.attended} / ${wallet.totalClasses}`} label={t("student.home.attended")} />
+        <Stat icon="clock" value={fmt(wallet.nextClass, "EEE, h:mm a")} label={t("student.attendance.next")} />
+      </div>
+      <div className="card">
+        <div className="pad" style={{ paddingBottom: 8 }}>
+          <h2>{t("student.attendance.recent")}</h2>
+          <p className="muted">{t("student.attendance.recentHint")}</p>
+        </div>
+        {isLoading ? (
+          <div className="skel" style={{ height: 200, margin: 24 }} aria-hidden="true" />
+        ) : (
+          <div className="tl">
+            {rows.map((a) => {
+              const [tone, icon] = TONE[a.status];
+              return (
+                <div className="tli" key={a.id}>
+                  <span className={`td ${tone}`}><Ph n={icon} w="bold" /></span>
+                  <div className="tb">
+                    <b>{fmt(a.date, "EEE, MMM d · h:mm a")}</b>
+                    <div className="row">
+                      <Chip tone={tone}>{t(`student.attendance.status.${a.status}`)}</Chip>
+                      {a.unlocked ? (
+                        <Link className="tiny" to={studentPath.lesson(a.unlocked)}><Ph n="lock-simple-open" />{t("student.attendance.unlocked", { num: a.lesson })}</Link>
+                      ) : (
+                        <span className="tiny">{t("student.attendance.nothing")}</span>
+                      )}
+                    </div>
+                  </div>
+                  <button type="button" className="btn btn-t" onClick={() => setReport(a)}><Ph n="flag" />{t("student.attendance.report")}</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-      <Card className="flex items-center gap-4">
-        <IconTile icon={CalendarCheck} tone="brand" size="lg" />
-        <p className="text-xl font-extrabold text-light-text dark:text-dark-text">
-          {t("student.attendance.summary", { present: attended, total: data.sessions.length })}
-        </p>
-      </Card>
-
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {Object.keys(TONE).map((s) => (
-          <li key={s}>
-            <Card className="flex flex-col gap-1 py-4">
-              <span className="text-3xl font-extrabold text-light-text dark:text-dark-text">{count(s)}</span>
-              <Chip tone={TONE[s]} className="self-start">
-                {t(`student.attendance.status.${s}`)}
-              </Chip>
-            </Card>
-          </li>
-        ))}
-      </ul>
-
-      <section aria-labelledby="att-history" className="flex flex-col gap-3">
-        <h2 id="att-history" className="text-xl font-extrabold text-light-text dark:text-dark-text">
-          {t("student.attendance.history")}
-        </h2>
-        <ul className="flex flex-col gap-3">
-          {data.sessions.map((s) => (
-            <li key={s.id}>
-              <Card className="flex items-center justify-between gap-3 py-4">
-                <span className="font-semibold text-light-text dark:text-dark-text">
-                  {t("student.attendance.classOf", { date: fmt(s.date, "EEE, MMM d") })}
-                </span>
-                <Chip tone={TONE[s.status]}>{t(`student.attendance.status.${s.status}`)}</Chip>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <TextLink to={studentPath.support}>{t("student.attendance.report")}</TextLink>
-    </div>
+      {report && (
+        <Modal label={t("student.attendance.report")} onClose={() => setReport(null)}>
+          <div className="between"><h2>{t("student.attendance.report")}</h2><CloseBtn onClose={() => setReport(null)} /></div>
+          <p className="muted">{fmt(report.date, "EEE, MMM d")} · {t("student.attendance.markedAs", { status: t(`student.attendance.status.${report.status}`) })}</p>
+          <div className="field">
+            <label htmlFor="why">{t("student.attendance.what")}</label>
+            <select className="sel inp" id="why">
+              {REASONS.map((k) => <option key={k}>{t(`student.attendance.reason.${k}`)}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="note">{t("student.attendance.details")}</label>
+            <textarea className="inp" id="note" rows={3} placeholder={t("student.attendance.detailsPh")} />
+          </div>
+          <div className="row" style={{ justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn-s" onClick={() => setReport(null)}>{t("student.common.cancel")}</button>
+            <button type="button" className="btn btn-p" onClick={() => { setReport(null); toast(t("student.attendance.sent"), "paper-plane-tilt"); }}>{t("student.attendance.send")}</button>
+          </div>
+        </Modal>
+      )}
+    </Page>
   );
 }

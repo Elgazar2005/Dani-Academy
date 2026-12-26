@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Timer } from "lucide-react";
+import { Ph } from "../../pages/student/parts";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -31,19 +31,9 @@ export default function QuizTimer({ endsAt, onExpire }) {
 
   const total = Math.ceil(left / 1000);
   const text = `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
-  const warn = left < 5 * 60 * 1000;
-
   return (
-    <div
-      role="timer"
-      aria-label={`${t("student.take.timer")} ${text}`}
-      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-mono text-sm font-bold ${
-        warn
-          ? "bg-warning-soft text-warning dark:bg-warning-dark/15 dark:text-warning-dark"
-          : "bg-light-surface text-light-text dark:bg-dark-surface dark:text-dark-text"
-      }`}
-    >
-      <Timer className="h-4 w-4" aria-hidden="true" />
+    <div role="timer" aria-label={`${t("student.take.timer")} ${text}`} className={`timer ${left < 5 * 60 * 1000 ? "warn" : ""}`}>
+      <Ph n="timer" />
       <span dir="ltr">{text}</span>
     </div>
   );

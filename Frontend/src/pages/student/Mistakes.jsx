@@ -1,159 +1,120 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, RotateCcw, Target } from "lucide-react";
 
 import "../../locales/student";
 import { useMistakes } from "../../api/hooks/useStreak";
-import QuestionCard from "../../components/quiz/QuestionCard";
-import { Card, Chip, IconTile, PageHeader, SkeletonCards, buttonClass, ghostButtonClass, pageClass } from "./parts";
+import { dailyQuestions } from "../../mock/student";
+import { actions, useStudent } from "../../mock/studentStore";
+import { promptParts } from "../../components/quiz/QuestionCard";
+import Page from "./Page";
+import { Chip, Img, PageHead, Ph, Stat, toast } from "./parts";
+import { studentPath } from "./paths";
 import { useFmt } from "./useFmt";
+
+// On touch screens, drag a card to the right to mark it as understood.
+function Swipe({ onDone, children }) {
+  const card = useRef(null);
+  const start = useRef(null);
+  const down = (e) => {
+    if (e.pointerType === "mouse" || e.target.closest("button,a")) return;
+    start.current = { x: e.clientX, y: e.clientY, on: false, dx: 0 };
+  };
+  const move = (e) => {
+    const s = start.current;
+    if (!s) return;
+    s.dx = e.clientX - s.x;
+    if (!s.on && Math.abs(s.dx) > 12 && Math.abs(s.dx) > Math.abs(e.clientY - s.y)) s.on = true;
+    if (s.on) card.current.style.transform = `translateX(${Math.max(0, s.dx)}px)`;
+  };
+  const up = () => {
+    const s = start.current;
+    start.current = null;
+    if (!s?.on) return;
+    if (s.dx > card.current.offsetWidth * 0.35) {
+      card.current.style.transform = "translateX(110%)";
+      setTimeout(onDone, 300);
+    } else card.current.style.transform = "";
+  };
+  return (
+    <div className="swipe" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {children(card)}
+    </div>
+  );
+}
 
 export default function Mistakes() {
   const { t } = useTranslation();
   const fmt = useFmt();
-  const { data: mistakes, isLoading } = useMistakes();
-  const [fixed, setFixed] = useState(() => new Set());
-  const [chapter, setChapter] = useState("all");
-  const [activeId, setActiveId] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [checked, setChecked] = useState(false);
-  const headingRef = useRef(null);
+  const { data: saved, isLoading } = useMistakes();
+  const { dq, fixed } = useStudent();
+  const [f, setF] = useState("all");
 
-  if (isLoading) {
-    return (
-      <div className={pageClass}>
-        <PageHeader title={t("student.mistakes.title")} />
-        <SkeletonCards count={3} />
-      </div>
-    );
-  }
-
-  const chapters = [...new Set(mistakes.map((m) => m.chapter))];
-  const shown = chapter === "all" ? mistakes : mistakes.filter((m) => m.chapter === chapter);
-  const toFix = mistakes.filter((m) => !fixed.has(m.id)).length;
-  const active = mistakes.find((m) => m.id === activeId);
-
-  const open = (id) => {
-    setActiveId(id);
-    setSelected(null);
-    setChecked(false);
-    setTimeout(() => headingRef.current?.focus(), 0);
+  const fromToday = dq.wrong.map((i, k) => {
+    const q = dailyQuestions[i];
+    return { id: `d${k}`, ch: q.chapter, q: q.prompt.replaceAll("`", ""), yours: q.options[dq.picks[i]], right: q.options[q.answer], today: true, why: q.explanation };
+  });
+  const all = [...fromToday, ...(saved ?? [])].filter((m) => !fixed.includes(m.id));
+  const list = all.filter((m) => f === "all" || String(m.ch) === f);
+  const count = (n) => all.filter((m) => m.ch === n).length;
+  const most = [1, 2, 3, 4].reduce((a, n) => (count(n) > count(a) ? n : a), 1);
+  const fix = (id) => {
+    actions.fix(id);
+    toast(t("student.mistakes.fixedToast"));
   };
-  const close = () => setActiveId(null);
-  const markFixed = () => {
-    setFixed((prev) => new Set(prev).add(active.id));
-    close();
-  };
-
-  const chip =
-    "rounded-full border px-4 py-1.5 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
-  const on = "border-brand bg-brand text-white dark:border-brand-dark dark:bg-brand-dark dark:text-dark-background";
-  const off =
-    "border-light-border bg-light-card text-light-text hover:border-brand dark:border-dark-border dark:bg-dark-card dark:text-dark-text dark:hover:border-brand-dark";
 
   return (
-    <div className={pageClass}>
-      <PageHeader title={t("student.mistakes.title")} subtitle={t("student.mistakes.subtitle")}>
-        {mistakes.length > 0 && (
-          <Chip tone={toFix === 0 ? "success" : "warning"}>
-            {toFix === 0 ? t("student.mistakes.allFixed") : t("student.mistakes.count", { count: toFix })}
-          </Chip>
-        )}
-      </PageHeader>
-
-      {mistakes.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 py-10 text-center">
-          <IconTile icon={Target} tone="violet" size="lg" />
-          <p className="font-semibold text-light-muted dark:text-dark-muted">{t("student.mistakes.empty")}</p>
-        </Card>
+    <Page>
+      <PageHead title={t("student.mistakes.title")} sub={t("student.mistakes.sub")} mascot="d_mag" />
+      <div className="stats three">
+        <Stat icon="warning-circle" tone="c-bad" value={all.length} label={t("student.mistakes.toFix")} />
+        <Stat icon="check-circle" tone="c-ok" value={9 + fixed.length} label={t("student.mistakes.fixed")} />
+        <Stat icon="target" tone="c-navy" value={all.length ? t("student.chapterN", { n: most }) : "–"} label={t("student.mistakes.most")} />
+      </div>
+      <div className="chips">
+        <button type="button" className="fchip" aria-pressed={f === "all"} onClick={() => setF("all")}>{t("student.mistakes.all", { count: all.length })}</button>
+        {[1, 2, 3, 4].map((n) => (
+          <button key={n} type="button" className="fchip" aria-pressed={f === String(n)} onClick={() => setF(String(n))}>
+            {t("student.mistakes.chapterCount", { n, count: count(n) })}
+          </button>
+        ))}
+      </div>
+      <p className="cap muted mobile-only"><Ph n="hand-swipe-right" /> {t("student.mistakes.swipe")}</p>
+      {isLoading ? (
+        <div className="skel" style={{ height: 220 }} aria-hidden="true" />
+      ) : list.length ? (
+        list.map((m) => (
+          <Swipe key={m.id} onDone={() => fix(m.id)}>
+            {(ref) => (
+              <>
+                <div className="under"><Ph n="check-circle" w="bold" />{t("student.mistakes.understood")}</div>
+                <article className="card mk" ref={ref}>
+                  <div className="between" style={{ flexWrap: "wrap" }}>
+                    <Chip>{t("student.chapterN", { n: m.ch })} · {t(`student.chapters.${m.ch}`)}</Chip>
+                    <span className="cap muted">{m.today ? `${t("student.kind.daily")} · ${t("student.common.today")}` : `${m.src} · ${fmt(m.date, "MMM d")}`}</span>
+                  </div>
+                  <h3>{promptParts(m.q)}</h3>
+                  <div className="ans">
+                    <div className="c-bad"><small>{t("student.mistakes.yours")}</small>{m.yours}</div>
+                    <div className="c-ok"><small>{t("student.mistakes.right")}</small>{m.right}</div>
+                  </div>
+                  <div className="why"><b style={{ color: "var(--text)" }}>{t("student.daily.why")}: </b>{m.why}</div>
+                  <div className="row" style={{ flexWrap: "wrap" }}>
+                    <button type="button" className="btn btn-p" onClick={() => fix(m.id)}><Ph n="check" />{t("student.mistakes.understand")}</button>
+                    <Link className="btn btn-s" to={studentPath.lesson(m.ch === 2 ? "2-2" : "R1")}>{t("student.mistakes.rewatch")}</Link>
+                  </div>
+                </article>
+              </>
+            )}
+          </Swipe>
+        ))
       ) : (
-        <>
-          <div role="radiogroup" aria-label={t("student.lessons.filterLabel")} className="flex flex-wrap gap-2">
-            {["all", ...chapters].map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={chapter === c}
-                onClick={() => setChapter(c)}
-                className={`${chip} ${chapter === c ? on : off}`}
-              >
-                {c === "all" ? t("student.mistakes.filterAll") : c}
-              </button>
-            ))}
-          </div>
-
-          {active && (
-            <div className="flex flex-col gap-4">
-              <QuestionCard
-                question={active}
-                selected={selected}
-                checked={checked}
-                onSelect={setSelected}
-                headingRef={headingRef}
-              />
-              <div className="flex flex-wrap gap-3">
-                {!checked ? (
-                  <button type="button" className={buttonClass} disabled={selected === null} onClick={() => setChecked(true)}>
-                    {t("student.mistakes.check")}
-                  </button>
-                ) : selected === active.answer ? (
-                  <button type="button" className={buttonClass} onClick={markFixed}>
-                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                    {t("student.mistakes.markFixed")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className={buttonClass}
-                    onClick={() => {
-                      setSelected(null);
-                      setChecked(false);
-                    }}
-                  >
-                    <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                    {t("student.mistakes.tryAgain")}
-                  </button>
-                )}
-                <button type="button" className={ghostButtonClass} onClick={close}>
-                  {t("student.mistakes.close")}
-                </button>
-              </div>
-            </div>
-          )}
-
-          <ul className="flex flex-col gap-3">
-            {shown.map((m) => {
-              const isFixed = fixed.has(m.id);
-              return (
-                <li key={m.id}>
-                  <Card className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <p className="text-xs font-bold text-light-muted dark:text-dark-muted">
-                        {m.chapter} · {fmt(m.date, "MMM d")}
-                      </p>
-                      <p className="font-bold text-light-text dark:text-dark-text">{m.prompt}</p>
-                      <p className="text-sm text-light-muted dark:text-dark-muted">
-                        {t("student.mistakes.yourAnswer", { answer: m.options[m.yourAnswer] })}
-                      </p>
-                    </div>
-                    {isFixed ? (
-                      <Chip tone="success">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        {t("student.mistakes.fixed")}
-                      </Chip>
-                    ) : (
-                      <button type="button" className={ghostButtonClass} onClick={() => open(m.id)}>
-                        {t("student.mistakes.practice")}
-                      </button>
-                    )}
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+        <div className="card empty">
+          <Img name="d_trophy" w={120} h={140} />
+          <h3>{t("student.mistakes.emptyTitle")}</h3>
+          <p className="muted">{t("student.mistakes.emptyHint")}</p>
+        </div>
       )}
-    </div>
+    </Page>
   );
 }

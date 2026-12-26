@@ -1,40 +1,42 @@
 import { useTranslation } from "react-i18next";
-import { Download, FileText, Presentation } from "lucide-react";
-import { Card, Chip, IconTile } from "../../pages/student/parts";
+import { Chip, Ph } from "../../pages/student/parts";
 
-const ICON = { slides: Presentation, pdf: FileText };
-
-// resources: [{ id, title, type, url }]. url stays null until Eng. Daniel sends the files.
-export default function LessonResources({ resources }) {
+// "In this lesson": video, homework and quiz, each opening after the one before it.
+export default function LessonResources({ l, open }) {
   const { t } = useTranslation();
-  if (!resources?.length) return null;
-
+  const parts = [
+    ["play-circle", t("student.lesson.partVideo"), l.dur],
+    ["note-pencil", t("student.lesson.partHomework"), t("student.lesson.partHomeworkMeta")],
+    ["exam", t("student.lesson.partQuiz"), t("student.lesson.partQuizMeta")],
+  ].slice(0, l.parts);
   return (
-    <Card className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold text-light-text dark:text-dark-text">{t("student.lesson.resources")}</h2>
-      <ul className="flex flex-col gap-3">
-        {resources.map((r) => {
-          const Icon = ICON[r.type] ?? FileText;
-          return (
-            <li key={r.id} className="flex items-center gap-3">
-              <IconTile icon={Icon} tone="cyan" />
-              <span className="flex-1 font-semibold text-light-text dark:text-dark-text">{r.title}</span>
-              {r.url ? (
-                <a
-                  href={r.url}
-                  download
-                  className="inline-flex items-center gap-1 rounded-md text-sm font-bold text-brand hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-brand-dark"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  {t("student.lesson.download")}
-                </a>
+    <div className="card pad">
+      <h2>{t("student.lesson.inThis")}</h2>
+      <div style={{ marginTop: 16 }}>
+        {parts.map((p, i) => (
+          <div className={`part ${open ? "" : "off"}`} key={p[0]}>
+            <div className={`ico ${open ? "c-navy" : "c-grey"}`}><Ph n={p[0]} /></div>
+            <div>
+              <b>{p[1]}</b>
+              <span className="cap muted">{p[2]}</span>
+            </div>
+            <span className="r">
+              {open ? (
+                i === 0 && l.progress === 100 ? (
+                  <Ph n="check-circle" style={{ color: "var(--ok)" }} />
+                ) : i === 0 ? (
+                  <Chip tone="c-navy">{l.progress || 0}%</Chip>
+                ) : (
+                  <Chip>{t("student.lesson.next")}</Chip>
+                )
               ) : (
-                <Chip tone="violet">{t("student.lesson.soon")}</Chip>
+                <Ph n="lock-simple" className="muted" />
               )}
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="cap muted" style={{ marginTop: 12 }}>{t("student.lesson.order")}</p>
+    </div>
   );
 }

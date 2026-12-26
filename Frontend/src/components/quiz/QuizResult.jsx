@@ -1,72 +1,38 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Coins, PartyPopper } from "lucide-react";
-import { Card, Chip, IconTile } from "../../pages/student/parts";
+import { Img, Ph } from "../../pages/student/parts";
 import { studentPath } from "../../pages/student/paths";
-import StreakBadge from "../streak/StreakBadge";
-import StreakCalendar from "../streak/StreakCalendar";
 
-// Shown after the last daily question. `week` already includes today as done.
-export default function QuizResult({ score, total, coins, streakCount, week, mistakes }) {
+// End of the daily questions: score ring (or the happy mascot when everything is right), what you earned, next steps.
+export default function QuizResult({ score, total, coins, streakDays, wrong, onMascot, onRedo }) {
   const { t } = useTranslation();
-
+  const pct = Math.round((score / total) * 100);
+  const all = score === total;
   return (
-    <Card className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <IconTile icon={PartyPopper} tone="violet" size="lg" />
-        <div>
-          <h2 className="text-3xl font-extrabold text-light-text dark:text-dark-text">
-            {t("student.daily.result.title")}
-          </h2>
-          <p className="text-light-muted dark:text-dark-muted">
-            {t("student.daily.result.score", { score, total })}
-          </p>
+    <div className="card result" style={{ maxWidth: 640, margin: "0 auto", width: "100%" }}>
+      {all ? (
+        <Img name="d_cool" w={104} h={172} style={{ margin: "0 auto" }} />
+      ) : (
+        <div className="ring" style={{ "--p": `${pct}%` }}>
+          <div><b>{score}/{total}</b></div>
         </div>
+      )}
+      <h2>{all ? t("student.daily.result.all") : score ? t("student.daily.result.good") : t("student.daily.result.keep")}</h2>
+      <div className="gains">
+        <div className="gain"><b>+{coins}</b><span className="cap muted">{t("student.daily.result.coins")}</span></div>
+        <div className="gain"><b>{t("student.streak.daysShort", { count: streakDays })}</b><span className="cap muted">{t("student.daily.result.streak")}</span></div>
+        <div className="gain"><b>#3</b><span className="cap muted">{t("student.daily.result.rank")}</span></div>
       </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Chip tone="warning">
-          <Coins className="h-4 w-4" aria-hidden="true" />
-          {t("student.daily.result.coins", { count: coins })}
-        </Chip>
-        <Chip tone="cyan">
-          {mistakes > 0
-            ? t("student.daily.result.mistakes", { count: mistakes })
-            : t("student.daily.result.noMistakes")}
-        </Chip>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-2xl bg-light-surface p-4 dark:bg-dark-surface">
-        <div className="flex items-center gap-3">
-          <StreakBadge count={streakCount} />
-          <div>
-            <p className="font-bold text-light-text dark:text-dark-text">
-              {t("student.daily.result.streak", { count: streakCount })}
-            </p>
-            <p className="text-sm text-light-muted dark:text-dark-muted">
-              {t("student.daily.result.streakNote")}
-            </p>
-          </div>
-        </div>
-        <StreakCalendar days={week} />
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {mistakes > 0 && (
-          <Link
-            to={studentPath.mistakes}
-            className="flex-1 rounded-xl border border-light-border px-4 py-3 text-center font-bold text-light-text transition hover:bg-light-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-hover"
-          >
-            {t("student.daily.result.review")}
-          </Link>
+      <div className="row" style={{ flexWrap: "wrap", justifyContent: "center" }}>
+        {wrong > 0 && (
+          <Link className="btn btn-s" to={studentPath.mistakes}><Ph n="arrow-counter-clockwise" />{t("student.daily.result.review", { count: wrong })}</Link>
         )}
-        <Link
-          to={studentPath.home}
-          className="flex-1 rounded-xl bg-gradient-to-r from-brand to-[#7c3aed] px-4 py-3 text-center font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          {t("student.daily.result.home")}
-        </Link>
+        <Link className="btn btn-p" to={studentPath.leaderboard}><Ph n="trophy" />{t("student.daily.result.board")}</Link>
       </div>
-    </Card>
+      <div className="row" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        <button type="button" className="btn btn-t" onClick={onMascot}>{t("student.daily.result.again")}</button>
+        <button type="button" className="btn btn-t" onClick={onRedo}>{t("student.daily.result.replay")}</button>
+      </div>
+    </div>
   );
 }
